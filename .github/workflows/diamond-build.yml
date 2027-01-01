@@ -1,0 +1,38 @@
+name: PRO7CLIENT Diamond Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {gui: "1202", mc: "1.21",   yarn: "1.21+build.9",    java: "21", mixin: "JAVA_21", dep: ">=1.21 <=1.21.1"}
+          - {gui: "1202", mc: "1.21.1", yarn: "1.21.1+build.3",  java: "21", mixin: "JAVA_21", dep: "1.21.1"}
+          - {gui: "1214", mc: "1.21.4", yarn: "1.21.4+build.8",  java: "21", mixin: "JAVA_21", dep: "1.21.4"}
+    env:
+      MC: ${{ matrix.mc }}
+      YARN: ${{ matrix.yarn }}
+      JAVA: ${{ matrix.java }}
+      MIXIN: ${{ matrix.mixin }}
+      GUI: ${{ matrix.gui }}
+      DEP: ${{ matrix.dep }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: 8.10.2}
+      - run: unzip -q ./*.zip
+      - name: Build
+        run: cd fastplace && gradle build -Pminecraft_version="$MC" -Pyarn_mappings="$YARN" -Pjava_version="$JAVA" -Pmixin_level="$MIXIN" -Pgui_variant="$GUI" -Pmc_dep="$DEP"
+      - name: Name the jar
+        run: |
+          mkdir -p out
+          jar=$(ls fastplace/build/libs/pro7client-*.jar | grep -v -e '-sources' -e '-dev' | head -n 1)
+          cp "$jar" "out/PRO7CLIENT_Diamond_Version_${MC}.jar"
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PRO7CLIENT_Diamond_Version_${{ matrix.mc }}
+          path: out/PRO7CLIENT_Diamond_Version_${{ matrix.mc }}.jar
